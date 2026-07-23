@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">MineID</string>
+    <string name="title_miner_registration">Miner Batch Registration</string>
+    <string name="title_buying_centre">Buying Centre Scanner</string>
+    <string name="offline_queue_banner">Offline Mode: %1$d unsynced records queued</string>
+    <string name="btn_submit_batch">Register Batch (Offline Queue)</string>
+    <string name="btn_sync_now">Sync Queued Records</string>
+</resources>

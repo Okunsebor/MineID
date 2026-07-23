@@ -1,0 +1,8 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.MineID" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mine_green_900</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/ochre_500</item>
+        <item name="android:colorBackground">@color/surface_bg</item>
+    </style>
+</resources>

@@ -1,0 +1,25 @@
+{
+  "name": "mineid-root",
+  "version": "1.0.0",
+  "description": "MineID - Digital mineral traceability system for Nigeria solid minerals sector",
+  "private": true,
+  "scripts": {
+    "dev:backend": "npm --prefix backend run start:dev",
+    "dev:dashboard": "npm --prefix dashboard run dev",
+    "build:backend": "npm --prefix backend run build",
+    "build:dashboard": "npm --prefix dashboard run build",
+    "test:backend": "npm --prefix backend test",
+    "docker:up": "docker-compose -f infra/docker-compose.yml up -d",
+    "docker:down": "docker-compose -f infra/docker-compose.yml down"
+  },
+  "keywords": [
+    "hyperledger-fabric",
+    "nestjs",
+    "solid-minerals",
+    "traceability",
+    "nasarawa",
+    "mineid"
+  ],
+  "author": "MineTech UniPod & Nasarawa State University Keffi",
+  "license": "UNLICENSED"
+}

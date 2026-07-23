@@ -1,0 +1,19 @@
+{
+  "name": "mineid-chaincode",
+  "version": "1.0.0",
+  "description": "MineID Hyperledger Fabric Smart Contract / Chaincode",
+  "main": "dist/index.js",
+  "typings": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "start": "fabric-chaincode-node start"
+  },
+  "dependencies": {
+    "fabric-contract-api": "^2.5.0",
+    "fabric-shim": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.1.3"
+  }
+}

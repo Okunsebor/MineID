@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { IdentityModule } from './identity/identity.module';
+import { BatchesModule } from './batches/batches.module';
+import { SyncModule } from './sync/sync.module';
+import { FabricGatewayModule } from './fabric-gateway/fabric-gateway.module';
+import { AuthModule } from './auth/auth.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env', '../.env'],
+    }),
+    IdentityModule,
+    BatchesModule,
+    SyncModule,
+    FabricGatewayModule,
+    AuthModule,
+  ],
+})
+export class AppModule {}

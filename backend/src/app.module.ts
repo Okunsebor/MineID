@@ -5,6 +5,9 @@ import { BatchesModule } from './batches/batches.module';
 import { SyncModule } from './sync/sync.module';
 import { FabricGatewayModule } from './fabric-gateway/fabric-gateway.module';
 import { AuthModule } from './auth/auth.module';
+import { CertificatesModule } from './certificates/certificates.module';
+import { RulesModule } from './rules/rules.module';
+import { EventsModule } from './events/events.module';
 
 @Module({
   imports: [
@@ -17,6 +20,9 @@ import { AuthModule } from './auth/auth.module';
     SyncModule,
     FabricGatewayModule,
     AuthModule,
+    CertificatesModule,
+    RulesModule,
+    EventsModule,
   ],
 })
 export class AppModule {}

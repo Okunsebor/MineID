@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/surface_bg">
+
+    <!-- Header Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/mine_green_900"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Buying Centre QR Intake"
+            android:textColor="@color/white"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="32dp">
+
+            <!-- 1. QR Code Camera Scanner Search Bar -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Scan Batch QR Tag or Enter Batch ID"
+                android:textSize="14sp"
+                android:textColor="@color/ink_muted" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="16dp">
+
+                <EditText
+                    android:id="@+id/etScanBatchId"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_weight="1"
+                    android:hint="MN-NAS-2026-000482"
+                    android:inputType="textCapCharacters"
+                    android:background="@color/white"
+                    android:padding="12dp"
+                    android:minHeight="48dp" />
+
+                <Button
+                    android:id="@+id/btnSimulateScan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="52dp"
+                    android:text="Scan QR"
+                    android:minHeight="48dp"
+                    android:backgroundTint="@color/mine_green_700"
+                    android:textColor="@color/white"
+                    android:layout_marginStart="8dp" />
+            </LinearLayout>
+
+            <!-- 2. Batch Details Card -->
+            <LinearLayout
+                android:id="@+id/cardBatchDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@color/white"
+                android:padding="16dp"
+                android:layout_marginBottom="20dp">
+
+                <!-- Header Row with Pill-Shaped Status Badge (DESIGN.md Requirement) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tvDisplayBatchId"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="MN-NAS-2026-000482"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/mine_green_900" />
+
+                    <!-- Status Badge: Pill-shaped, color-coded, ALWAYS paired with text per DESIGN.md -->
+                    <TextView
+                        android:id="@+id/tvStatusBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="● QUEUED"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/bg_status_badge"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/divider"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="12dp" />
+
+                <TextView
+                    android:id="@+id/tvMineralType"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Mineral: Tantalite Ore (30%+ Ta2O5)"
+                    android:textSize="14sp"
+                    android:textColor="@color/ink"
+                    android:layout_marginBottom="4dp" />
+
+                <TextView
+                    android:id="@+id/tvWeightInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Est Weight: 450.5 kg | Verified: Unweighed"
+                    android:textSize="14sp"
+                    android:textColor="@color/ink"
+                    android:layout_marginBottom="4dp" />
+
+                <TextView
+                    android:id="@+id/tvGpsInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="GPS Location: 8.4904° N, 8.5201° E"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink_muted"
+                    android:layout_marginBottom="4dp" />
+
+                <TextView
+                    android:id="@+id/tvMinerInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Miner Ref: miner_nas_0001 (License Valid)"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink_muted"
+                    android:layout_marginBottom="4dp" />
+
+                <TextView
+                    android:id="@+id/tvFabricTxInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Fabric Tx: tx_fabric_mn_nas_2026_000482_anchor"
+                    android:fontFamily="monospace"
+                    android:textSize="11sp"
+                    android:textColor="@color/mine_green_700" />
+            </LinearLayout>
+
+            <!-- 3. Buying Centre Officer Action Section -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Officer Verification & Intake Actions"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/ink"
+                android:layout_marginBottom="12dp" />
+
+            <!-- Verified Weight Input (for approval) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Verified Weight at Centre Scale (kg)"
+                android:textSize="13sp"
+                android:textColor="@color/ink_muted" />
+
+            <EditText
+                android:id="@+id/etVerifiedWeight"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:hint="e.g. 450.5"
+                android:inputType="numberDecimal"
+                android:background="@color/white"
+                android:padding="12dp"
+                android:minHeight="48dp"
+                android:layout_marginBottom="12dp" />
+
+            <!-- Officer Notes Input (for reject/flag) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Officer Notes / Reason (Required for Flag/Reject)"
+                android:textSize="13sp"
+                android:textColor="@color/ink_muted" />
+
+            <EditText
+                android:id="@+id/etActionNotes"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:hint="Notes / Inspection remarks"
+                android:inputType="text"
+                android:background="@color/white"
+                android:padding="12dp"
+                android:minHeight="48dp"
+                android:layout_marginBottom="16dp" />
+
+            <!-- Action Buttons (DESIGN.md Requirement: Minimum 48dp/56dp Touch Target) -->
+            <Button
+                android:id="@+id/btnApproveBatch"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="✓ APPROVE & WRITE TO FABRIC"
+                android:minHeight="52dp"
+                android:backgroundTint="@color/status_verified"
+                android:textColor="@color/white"
+                android:textStyle="bold"
+                android:layout_marginBottom="10dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnFlagBatch"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_weight="1"
+                    android:text="⚑ FLAG"
+                    android:minHeight="52dp"
+                    android:backgroundTint="@color/status_flagged"
+                    android:textColor="@color/white"
+                    android:textStyle="bold"
+                    android:layout_marginEnd="6dp" />
+
+                <Button
+                    android:id="@+id/btnRejectBatch"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_weight="1"
+                    android:text="✕ REJECT"
+                    android:minHeight="52dp"
+                    android:backgroundTint="@color/status_rejected"
+                    android:textColor="@color/white"
+                    android:textStyle="bold"
+                    android:layout_marginStart="6dp" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>

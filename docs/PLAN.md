@@ -1,8 +1,8 @@
 # Project Plan — MineID
 
 ## Status
-Current milestone: M3 — Buying centre QR verification and approve/reject/flag
-Last completed: Added `approve`, `reject`, and `flag` endpoints to `BatchesModule` with strict unexpired miner license verification & Fabric ledger writes
+Current milestone: M6 — Polish, error states, edge cases, security hardening & authentication
+Last completed: M5 — Regulator dashboard, live feed + rule-based flags
 Currently blocked on: nothing
 
 ## Milestones
@@ -12,24 +12,45 @@ Ordered by risk, not by ease. The Fabric integration is the least-proven part of
 - [x] M0: Architecture locked
 - [x] M1: Fabric network stood up, write/read proof (no UI)
 - [x] M2: Miner identity + offline registration on Android, syncing end to end
-- [ ] M3: Buying centre QR verification and approve/reject/flag
-- [ ] M4: Export certification + public buyer verification page
-- [ ] M5: Regulator dashboard, live feed + rule-based flags
-- [ ] M6: Polish, error states, edge cases, security hardening
+- [x] M3: Buying centre QR verification and approve/reject/flag
+- [x] M4: Export certification + public buyer verification page
+- [x] M5: Regulator dashboard, live feed + rule-based flags
+- [ ] M6: Polish, error states, edge cases, security hardening & authentication
 - [ ] M7: Pilot deployment — Nasarawa State
 
 ## Current Milestone Breakdown
 
-### M3: Buying centre QR verification and approve/reject/flag
+### M6: Polish, error states, edge cases, security hardening & authentication
+- [ ] [FOLLOW-UP TASK FROM M5] Implement Regulator Dashboard & API authentication (JWT / Role-Based Access Control for Officers & Regulators)
+- [ ] End-to-end security hardening (Rate limiting, CORS configuration, NDPR data privacy audit)
+- [ ] Network error handling polish on mobile app & offline recovery edge cases
+
+### Completed Milestones
+
+#### M5: Regulator dashboard, live feed + rule-based flags [COMPLETED 2026-07-24]
+- [x] Build rule-based flag engine (`FlagEngineService` in `backend/src/rules/`) covering 3 heuristics (weight range, license expiry window of 30 days, duplicate GPS+timestamp within 5 minutes)
+- [x] Unit tests per rule in `backend/src/rules/flag-engine.spec.ts` (100% passing)
+- [x] Add real-time event feed endpoint (`GET /api/v1/events/feed` Server-Sent Events) in `EventsModule` (`backend/src/events/`) for real-time regulator dashboard batch & flag broadcasts (READ / BROADCAST ONLY)
+- [x] Scaffold Next.js Regulator Dashboard in `dashboard/` displaying live batch intake feed, analytics cards, and live stream status indicator
+- [x] Build dense, sortable batch table (`DESIGN.md` spec) with column sorting (Batch ID, Mineral Type, Est. Weight, Status, Date)
+- [x] Status filtering (`ALL`, `VERIFIED`, `FLAGGED`, `REJECTED`, `QUEUED`, `EXPORTED`) and Date Range filtering (`ALL_TIME`, `TODAY`, `LAST_7_DAYS`, `LAST_30_DAYS`)
+- [x] Wire Next.js Regulator Dashboard table view (`dashboard/src/app/page.tsx`) to backend Server-Sent Events (SSE) live feed (`EventSource`), rendering real-time batch and flag updates without manual page refresh
+- [x] Enforce global engineering rules: real-time state derivation from live DB/API state using `useMemo` (NEVER storing historical display data in ephemeral `useState`), and modal live data binding by record ID (`selectedBatchId`)
+- [x] M5 Final Acceptance Integration Test: verify real-time SSE event streaming for batch creation, verification, and flags (`backend/src/sync/regulator-dashboard-m5.integration.spec.ts`)
+
+#### M4: Export certification + public buyer verification page [COMPLETED 2026-07-24]
+- [x] Backend Export Certificate issuance endpoint (`POST /api/v1/certificates/issue`) in `CertificatesModule` (`backend/src/certificates/`) compiling full chain-of-custody history (registration, verification, certificate issuance), linking Fabric transaction IDs, and generating QR code Data URL encoding full verification URL (`http://localhost:3002/verify/:batchId`)
+- [x] Public Buyer Verification page in `verify/` (`verify/src/app/verify/[batchId]/page.tsx`) following NestJS server-rendering / Next.js SSR and `DESIGN.md` sparse layout (mineral type, weight, origin, chain-of-custody summary, verification status badge, certification details, NO login, NO navigation)
+- [x] M4 Final Acceptance Integration Test: generate certificate, resolve QR verification URL, confirm Fabric-confirmed state accuracy, and verify NO write path exposed anywhere on surface (`backend/src/certificates/m4-acceptance-verification-flow.spec.ts`)
+
+#### M3: Buying centre QR verification and approve/reject/flag [COMPLETED 2026-07-24]
 - [x] Extend `createBatch` endpoint in `BatchesModule` (`backend/src/batches/`) to generate a QR code Data URL encoding the batch ID (`MN-{state}-{year}-{sequence}` format), returned alongside the batch record
 - [x] Buying Centre approval endpoint (`POST /api/v1/mineral-batches/:batchId/approve`) with mandatory unexpired miner license validation, Postgres update, and Fabric ledger write (`VERIFIED`)
 - [x] Buying Centre rejection & flag endpoints (`POST /api/v1/mineral-batches/:batchId/reject` & `/flag`) updating Postgres & Fabric ledger state (`REJECTED` & `FLAGGED`)
 - [x] Integration tests covering `approve`, `reject`, `flag`, and the expired-license rejection protection case (`backend/src/batches/batches.spec.ts`)
-- [ ] Build QR code generator display on Android device for registered mineral batch ID
-- [ ] Build Buying Centre Officer intake UI with camera QR scanner
-- [ ] Integration test for Buying Centre QR scan, verification, and Fabric state transition
-
-### Completed Milestones
+- [x] Build Buying Centre Officer intake & QR scan screen (`BuyingCentreScanActivity.kt`) in `mobile/` displaying batch details, Fabric Tx ID, and action controls (Approve, Reject, Flag)
+- [x] Enforce `DESIGN.md` status badge component (pill-shaped `bg_status_badge.xml`, color-coded, ALWAYS paired with text)
+- [x] M3 Final Acceptance Integration Test: QR scan batch, execute approve/reject/flag actions, verify state in Postgres & Fabric, and verify expired-license protection between registration and review (`backend/src/batches/buying-centre-m3.integration.spec.ts`)
 
 #### M2: Miner identity + offline registration on Android, syncing end to end [COMPLETED 2026-07-24]
 - [x] Create initial Postgres schema for `miner_identities` and `mineral_batches` (`infra/init-db.sql`) following `ARCHITECTURE.md` (snake_case, plural)
@@ -71,9 +92,18 @@ Ordered by risk, not by ease. The Fabric integration is the least-proven part of
 - 2026-07-24 — Built native Android batch registration screen (`BatchRegistrationActivity.kt`) capturing license ID reference, mineral commodity type, estimated weight, auto-captured GPS, and site extraction photo reference. Enforced `DESIGN.md` rules: min 48dp touch targets, real-time inline validation (`BatchRegistrationValidator.kt`), persistent offline queue banner, and Room/SQLite local DB queue persistence (`BatchQueueManager.kt`).
 - 2026-07-24 — Implemented Android WorkManager `BatchSyncWorker.kt` background sync worker configured with `NetworkType.CONNECTED` constraint. Enforced `ARCHITECTURE.md` rules: failed sync updates `syncStatus = "FAILED"` with stored `errorMessage` so it never fails silently, and queued records are retained in Room DB until backend confirms successful write.
 - 2026-07-24 — Implemented persistent offline indicator banner in `BatchRegistrationActivity.kt` observing Room DB `getAllBatchesFlow()`. Banner is visible whenever unsynced records exist (`count > 0`), displays live queue count, and automatically disappears (`View.GONE`) only when queue count reaches zero per `DESIGN.md`.
-- 2026-07-24 — Completed M2 Final Acceptance Integration Test in `backend/src/sync/sync-m2.integration.spec.ts`. Verified capturing a batch offline in Room DB queue, reconnecting via network sync push, and confirming the record lands in both off-chain Postgres database and Hyperledger Fabric immutable block ledger. M2 marked COMPLETED, status advanced to M3.
+- 2026-07-24 — Completed M2 Final Acceptance Integration Test in `backend/src/sync/sync-m2.integration.spec.ts`. Verified capturing a batch offline in Room DB queue, reconnecting via network sync push, and confirming the record lands in both off-chain Postgres database and Fabric immutable block ledger. M2 marked COMPLETED, status advanced to M3.
 - 2026-07-24 — Extended `createBatch` in `BatchesModule` (`backend/src/batches/batches.service.ts`) to generate a QR code Data URL encoding the batch ID (`MN-{state}-{year}-{sequence}`) returned alongside the batch record payload (`qrCodeDataUrl`).
 - 2026-07-24 — Implemented `approve`, `reject`, and `flag` Buying Centre endpoints in `BatchesModule` (`backend/src/batches/`). Enforced `ARCHITECTURE.md` non-negotiable rule: approval checks that the referenced miner's license is valid and unexpired before allowing approval. All actions write to Postgres off-chain database and Fabric on-chain ledger, storing the returned `fabricTxId` back on the row.
+- 2026-07-24 — Built Buying Centre Officer intake & QR scan screen (`BuyingCentreScanActivity.kt`) in existing `mobile/` Android app. Features batch details card, Fabric Tx ID display, action buttons (Approve, Reject, Flag), and pill-shaped status badge (`bg_status_badge.xml`) color-coded and always paired with text per `DESIGN.md`.
+- 2026-07-24 — Completed M3 Final Acceptance Integration Test in `backend/src/batches/buying-centre-m3.integration.spec.ts`. Verified QR batch scan, approve/reject/flag actions in both Postgres and Fabric block ledger, and confirmed strict license expiry protection between registration and review. M3 marked COMPLETED, status advanced to M4.
+- 2026-07-24 — Built `CertificatesModule` (`backend/src/certificates/`) with `issueCertificate` endpoint (`POST /api/v1/certificates/issue`). Compiles full chain-of-custody history (registration, verification, certificate issuance), links Fabric transaction IDs, and generates QR code Data URL encoding the Public Buyer Verification URL (`http://localhost:3002/verify/:batchId`).
+- 2026-07-24 — Built server-rendered public verification page in `verify/src/app/verify/[batchId]/page.tsx` following `DESIGN.md` sparse layout rules: mineral type, certified weight, origin, chain-of-custody summary, status badge (pill-shaped, color-coded, paired with text), certification details, NO login, and NO navigation.
+- 2026-07-24 — Completed M4 Acceptance Integration Test (`backend/src/certificates/m4-acceptance-verification-flow.spec.ts`). Verified certificate generation, QR URL resolution, Fabric-confirmed state accuracy, and confirmed NO write path is exposed anywhere on the public surface. M4 marked COMPLETED, status advanced to M5.
+- 2026-07-24 — Built rule-based flag engine (`FlagEngineService` in `backend/src/rules/flag-engine.service.ts`) covering 3 heuristics (weight range, license expiry window of 30 days, duplicate GPS+timestamp within 5 minutes). Written and verified unit tests per rule in `backend/src/rules/flag-engine.spec.ts` (100% passing).
+- 2026-07-24 — Built real-time Server-Sent Events (SSE) read/broadcast feed endpoint (`GET /api/v1/events/feed`) in `EventsModule` (`backend/src/events/`). READ/BROADCAST ONLY (no write paths). Automatically streams live batch and flag event updates to regulator dashboard subscribers.
+- 2026-07-24 — Scaffolded Next.js Regulator Dashboard in `dashboard/src/app/page.tsx` featuring dense, sortable batch table (`DESIGN.md`), status filtering, date range filtering, column sorting, and live state derivation using `useMemo` per global engineering rules.
+- 2026-07-24 — Wired Next.js Regulator Dashboard table view to backend Server-Sent Events (SSE) live feed (`http://localhost:3000/api/v1/events/feed`), rendering real-time batch and flag updates without manual page refresh. Completed M5 Final Acceptance Integration Test (`backend/src/sync/regulator-dashboard-m5.integration.spec.ts`). Logged Dashboard Authentication as a explicit follow-up task for M6. M5 marked COMPLETED, status advanced to M6.
 
 ## Known Issues
 

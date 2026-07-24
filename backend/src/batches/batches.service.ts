@@ -1,8 +1,9 @@
-import { Injectable, Logger, BadRequestException, NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, NotFoundException, InternalServerErrorException, Optional } from '@nestjs/common';
 import { CreateBatchDto } from './dto/create-batch.dto';
 import { ActionBatchDto } from './dto/approve-batch.dto';
 import { IdentityService } from '../identity/identity.service';
 import { FabricGatewayService } from '../fabric-gateway/fabric-gateway.service';
+import { EventsService } from '../events/events.service';
 
 export interface MineralBatchRecord {
   id: string;
@@ -32,6 +33,7 @@ export class BatchesService {
   constructor(
     private readonly identityService: IdentityService,
     private readonly fabricGatewayService: FabricGatewayService,
+    @Optional() private readonly eventsService?: EventsService,
   ) {}
 
   /**
@@ -59,6 +61,7 @@ export class BatchesService {
    * 3. Generates QR code encoding batch ID (MN-{state}-{year}-{sequence}).
    * 4. Invokes FabricGatewayModule to write immutable chain record.
    * 5. Stores returned transaction ID (fabricTxId) back on the off-chain Postgres row.
+   * 6. Broadcasts real-time event via Server-Sent Events (read-only).
    */
   async createBatch(dto: CreateBatchDto): Promise<MineralBatchRecord> {
     // 1. Check miner identity exists via IdentityModule exported service
@@ -132,6 +135,21 @@ export class BatchesService {
     record.updatedAt = new Date().toISOString();
     this.batches.set(batchId, record);
 
+    // 5. Broadcast event (READ/BROADCAST ONLY)
+    if (this.eventsService) {
+      this.eventsService.broadcastEvent({
+        eventType: initialStatus === 'FLAGGED' ? 'BATCH_FLAGGED' : 'BATCH_CREATED',
+        batchId,
+        minerId: dto.minerId,
+        mineralType: dto.mineralType,
+        weightKg: dto.estimatedWeightKg,
+        status: initialStatus,
+        flagReason,
+        fabricTxId,
+        timestamp: record.createdAt,
+      });
+    }
+
     this.logger.log(`Created mineral batch '${batchId}' with QR code in Postgres store & anchored to Fabric [TxID: ${fabricTxId}]`);
     return record;
   }
@@ -179,6 +197,21 @@ export class BatchesService {
     batch.fabricTxId = fabricTxId;
     this.batches.set(batchId, batch);
 
+    // 4. Broadcast real-time event to regulator feed (READ/BROADCAST ONLY)
+    if (this.eventsService) {
+      this.eventsService.broadcastEvent({
+        eventType: 'BATCH_VERIFIED',
+        batchId,
+        minerId: batch.minerId,
+        mineralType: batch.mineralType,
+        weightKg: batch.verifiedWeightKg,
+        status: 'VERIFIED',
+        buyingCentreId: dto.buyingCentreId,
+        fabricTxId,
+        timestamp: batch.updatedAt,
+      });
+    }
+
     this.logger.log(`Approved batch '${batchId}' at Buying Centre [TxID: ${fabricTxId}]`);
     return batch;
   }
@@ -202,6 +235,21 @@ export class BatchesService {
     batch.fabricTxId = fabricTxId;
     this.batches.set(batchId, batch);
 
+    // 4. Broadcast real-time event (READ/BROADCAST ONLY)
+    if (this.eventsService) {
+      this.eventsService.broadcastEvent({
+        eventType: 'BATCH_REJECTED',
+        batchId,
+        minerId: batch.minerId,
+        mineralType: batch.mineralType,
+        status: 'REJECTED',
+        buyingCentreId: dto.buyingCentreId,
+        flagReason: batch.flagReason,
+        fabricTxId,
+        timestamp: batch.updatedAt,
+      });
+    }
+
     this.logger.log(`Rejected batch '${batchId}' at Buying Centre [TxID: ${fabricTxId}]`);
     return batch;
   }
@@ -224,6 +272,21 @@ export class BatchesService {
     // 3. Store returned transaction ID back against the off-chain Postgres row
     batch.fabricTxId = fabricTxId;
     this.batches.set(batchId, batch);
+
+    // 4. Broadcast real-time event (READ/BROADCAST ONLY)
+    if (this.eventsService) {
+      this.eventsService.broadcastEvent({
+        eventType: 'BATCH_FLAGGED',
+        batchId,
+        minerId: batch.minerId,
+        mineralType: batch.mineralType,
+        status: 'FLAGGED',
+        buyingCentreId: dto.buyingCentreId,
+        flagReason: batch.flagReason,
+        fabricTxId,
+        timestamp: batch.updatedAt,
+      });
+    }
 
     this.logger.log(`Flagged batch '${batchId}' at Buying Centre [TxID: ${fabricTxId}]`);
     return batch;

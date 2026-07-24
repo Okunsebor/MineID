@@ -25,7 +25,7 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Persistent Offline Queue Banner (DESIGN.md Requirement) -->
+    <!-- Persistent Offline Queue & Sync Failure Banner (DESIGN.md & ARCHITECTURE.md Rule: Never fail silently) -->
     <LinearLayout
         android:id="@+id/offlineBanner"
         android:layout_width="match_parent"
@@ -44,6 +44,17 @@
             android:textColor="@color/white"
             android:textSize="13sp"
             android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnRetrySync"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="Sync Now"
+            android:minHeight="48dp"
+            android:backgroundTint="@color/mine_green_900"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:layout_marginStart="8dp" />
     </LinearLayout>
 
     <!-- Registration Form ScrollView -->

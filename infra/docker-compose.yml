@@ -6,25 +6,121 @@ networks:
     driver: bridge
 
 services:
-  # PostgreSQL Off-Chain Database
+  # 1. PostgreSQL Off-Chain Database Store
   postgres:
     image: postgres:15-alpine
     container_name: mineid-postgres
     restart: always
     environment:
-      POSTGRES_USER: mineid_user
-      POSTGRES_PASSWORD: mineid_secure_password
-      POSTGRES_DB: mineid_db
+      POSTGRES_USER: ${POSTGRES_USER:-mineid_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mineid_secure_password}
+      POSTGRES_DB: ${POSTGRES_DB:-mineid_db}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mineid_user -d mineid_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mineid_user} -d ${POSTGRES_DB:-mineid_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - mineid-net
+
+  # 2. Hyperledger Fabric Orderer Node (Single-Org Dev Mode)
+  orderer.mineid.ng:
+    image: hyperledger/fabric-orderer:2.5
+    container_name: orderer.mineid.ng
+    restart: always
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+      - ORDERER_GENERAL_LISTENPORT=7050
+      - ORDERER_GENERAL_GENESISMETHOD=file
+      - ORDERER_GENERAL_GENESISFILE=/var/hyperledger/orderer/orderer.genesis.block
+      - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+      - ORDERER_GENERAL_LOCALMSPDIR=/var/hyperledger/orderer/msp
+      - ORDERER_GENERAL_TLS_ENABLED=false
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric
+    command: orderer
+    ports:
+      - "7050:7050"
+    networks:
+      - mineid-net
+
+  # 3. Hyperledger Fabric Peer Node (Single-Org Dev Mode)
+  peer0.org1.mineid.ng:
+    image: hyperledger/fabric-peer:2.5
+    container_name: peer0.org1.mineid.ng
+    restart: always
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_ID=peer0.org1.mineid.ng
+      - CORE_PEER_ADDRESS=peer0.org1.mineid.ng:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_CHAINCODEADDRESS=0.0.0.0:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_CHAINCODEDEV=true
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer0.org1.mineid.ng:7051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.org1.mineid.ng:7051
+      - CORE_PEER_LOCALMSPID=Org1MSP
+      - CORE_PEER_TLS_ENABLED=false
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric/peer
+    command: peer node start --peer-chaincodedev=true
+    ports:
+      - "7051:7051"
+      - "7052:7052"
+    depends_on:
+      - orderer.mineid.ng
+    networks:
+      - mineid-net
+
+  # 4. Fabric CLI Container for Channel & Chaincode Management
+  fabric-cli:
+    image: hyperledger/fabric-tools:2.5
+    container_name: fabric-cli
+    tty: true
+    stdin_open: true
+    environment:
+      - GOPATH=/opt/gopath
+      - CORE_VM_ENDPOINT=unix:///host/var/run/docker.sock
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_ID=fabric-cli
+      - CORE_PEER_ADDRESS=peer0.org1.mineid.ng:7051
+      - CORE_PEER_LOCALMSPID=Org1MSP
+      - CORE_PEER_TLS_ENABLED=false
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric/peer
+    command: /bin/bash
+    depends_on:
+      - peer0.org1.mineid.ng
+    networks:
+      - mineid-net
+
+  # 5. NestJS Backend API Service
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: mineid-backend
+    restart: always
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-mineid_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-mineid_secure_password}
+      - POSTGRES_DB=${POSTGRES_DB:-mineid_db}
+      - FABRIC_PEER_ENDPOINT=peer0.org1.mineid.ng:7051
+      - FABRIC_MSP_ID=Org1MSP
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      peer0.org1.mineid.ng:
+        condition: service_started
     networks:
       - mineid-net
 

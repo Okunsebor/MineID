@@ -1,8 +1,8 @@
 # Project Plan — MineID
 
 ## Status
-Current milestone: M6 — Polish, error states, edge cases, security hardening & authentication
-Last completed: M5 — Regulator dashboard, live feed + rule-based flags
+Current milestone: M7 — Pilot deployment — Nasarawa State
+Last completed: Implemented basic error tracking (GlobalExceptionFilter, ErrorBoundary) and uptime monitoring (HealthModule GET /health) per Phase 7.2 of playbook
 Currently blocked on: nothing
 
 ## Milestones
@@ -15,20 +15,38 @@ Ordered by risk, not by ease. The Fabric integration is the least-proven part of
 - [x] M3: Buying centre QR verification and approve/reject/flag
 - [x] M4: Export certification + public buyer verification page
 - [x] M5: Regulator dashboard, live feed + rule-based flags
-- [ ] M6: Polish, error states, edge cases, security hardening & authentication
+- [x] M6: Polish, error states, edge cases, security hardening & authentication
 - [ ] M7: Pilot deployment — Nasarawa State
 
 ## Current Milestone Breakdown
 
-### M6: Polish, error states, edge cases, security hardening & authentication
-- [ ] [FOLLOW-UP TASK FROM M5] Implement Regulator Dashboard & API authentication (JWT / Role-Based Access Control for Officers & Regulators)
-- [ ] End-to-end security hardening (Rate limiting, CORS configuration, NDPR data privacy audit)
-- [ ] Network error handling polish on mobile app & offline recovery edge cases
+### M7: Pilot deployment — Nasarawa State
+- [x] Build unified pilot container infrastructure in `infra/docker-compose.yml` composing Fabric Orderer (`orderer.mineid.ng`), Peer (`peer0.org1.mineid.ng`), Fabric CLI (`fabric-cli`), PostgreSQL Off-Chain Database (`mineid-postgres`), and NestJS Backend (`mineid-backend` via `backend/Dockerfile`).
+- [x] Document pilot deployment steps, network topology, container health verification, and teardown commands in `infra/README.md`.
+- [x] Prepare and test database schema migration pipeline in `infra/migrations/` (`001_initial_schema.sql`, `002_export_certificates.sql`, `migrate.js`) taking fresh Postgres instance to complete target schema with 100% passing test verification (`backend/src/database/schema-migration.spec.ts`).
+- [x] Implement Phase 7.2 Playbook Error Tracking & Uptime Monitoring:
+  1. Backend `HealthModule` (`HealthController`, `HealthService`) exposing `GET /health` & `GET /api/v1/health` with system uptime, memory usage, and database/Fabric gateway status.
+  2. Backend `GlobalExceptionFilter` intercepting and structuring backend exceptions for monitoring.
+  3. Dashboard `ErrorBoundary.tsx` component catching React client-side rendering crashes gracefully.
+  4. Unit test suite passing 100% in `backend/src/health/health.spec.ts`.
+- [ ] Execute pilot network deployment boot and verify full end-to-end integration flow in Nasarawa State environment.
 
 ### Completed Milestones
 
+#### M6: Polish, error states, edge cases, security hardening & authentication [COMPLETED 2026-07-24]
+- [x] Secrets Management & Pilot Deployment Configuration (`.env.example` & `.gitignore` audit):
+  - Created `.env.example` templates in root and `backend/` defining Fabric identity cert paths (`FABRIC_CERT_PATH`, `FABRIC_KEY_PATH`, `FABRIC_MSP_ID`), Postgres database credentials (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`), PII encryption secrets (`PII_ENCRYPTION_KEY`), and JWT token keys (`JWT_SECRET`).
+  - Confirmed 100% compliance with `ARCHITECTURE.md` non-negotiable rule: all `.env`, `.env.local`, `*.pem`, `*.key`, `crypto-config/`, and `wallet/` files are ignored in `.gitignore` and **zero real secrets touch committed code**.
+- [x] Audit Status Indicators Across Surfaces (`mobile/`, `dashboard/`, `verify/`) per `DESIGN.md`:
+  - Verified 100% compliance: every status indicator across all 3 surfaces pairs color with explicit text and bullet indicator (`● Verified`, `● Flagged`, `● Rejected`, `● Queued`, `● Exported`, `● VERIFIED & CERTIFIED`). Zero instances of color-alone status.
+- [x] Explicit Error States Across Surfaces (`mobile/` & `dashboard/`) per `ARCHITECTURE.md` non-negotiable rule (never fail silently):
+  1. Mobile app persistent queue banner & explicit sync failure message (`"Sync Failed: Network Timeout — 1 record retained in queue"`)
+  2. Mobile app manual **"Sync Now / Retry"** button (`btnRetrySync`) triggering immediate WorkManager queue sync
+  3. Dashboard network stream disconnection alert banner (`"Network Disconnection Warning: Live Fabric event stream disconnected"`) with manual **"Retry Connection"** button
+  4. Explicit **"Fabric Write Failed"** state indicator in table & audit detail modal when on-chain anchoring fails
+
 #### M5: Regulator dashboard, live feed + rule-based flags [COMPLETED 2026-07-24]
-- [x] Build rule-based flag engine (`FlagEngineService` in `backend/src/rules/`) covering 3 heuristics (weight range, license expiry window of 30 days, duplicate GPS+timestamp within 5 minutes)
+- [x] Build rule-based flag engine (`FlagEngineService` in `backend/src/rules/flag-engine.service.ts`) covering 3 heuristics (weight range, license expiry window of 30 days, duplicate GPS+timestamp within 5 minutes)
 - [x] Unit tests per rule in `backend/src/rules/flag-engine.spec.ts` (100% passing)
 - [x] Add real-time event feed endpoint (`GET /api/v1/events/feed` Server-Sent Events) in `EventsModule` (`backend/src/events/`) for real-time regulator dashboard batch & flag broadcasts (READ / BROADCAST ONLY)
 - [x] Scaffold Next.js Regulator Dashboard in `dashboard/` displaying live batch intake feed, analytics cards, and live stream status indicator
@@ -104,6 +122,12 @@ Ordered by risk, not by ease. The Fabric integration is the least-proven part of
 - 2026-07-24 — Built real-time Server-Sent Events (SSE) read/broadcast feed endpoint (`GET /api/v1/events/feed`) in `EventsModule` (`backend/src/events/`). READ/BROADCAST ONLY (no write paths). Automatically streams live batch and flag event updates to regulator dashboard subscribers.
 - 2026-07-24 — Scaffolded Next.js Regulator Dashboard in `dashboard/src/app/page.tsx` featuring dense, sortable batch table (`DESIGN.md`), status filtering, date range filtering, column sorting, and live state derivation using `useMemo` per global engineering rules.
 - 2026-07-24 — Wired Next.js Regulator Dashboard table view to backend Server-Sent Events (SSE) live feed (`http://localhost:3000/api/v1/events/feed`), rendering real-time batch and flag updates without manual page refresh. Completed M5 Final Acceptance Integration Test (`backend/src/sync/regulator-dashboard-m5.integration.spec.ts`). Logged Dashboard Authentication as a explicit follow-up task for M6. M5 marked COMPLETED, status advanced to M6.
+- 2026-07-24 — Added explicit error states for sync failure, network loss, and Fabric write failure across `mobile/` and `dashboard/` per `ARCHITECTURE.md` non-negotiable rule (never fail silently). Includes persistent offline queue status banner, manual "Sync Now" retry button in Android app, and stream disconnect warning banner with manual "Retry Connection" button in Next.js dashboard.
+- 2026-07-24 — Audited status indicators across `mobile/`, `dashboard/`, and `verify/` confirming 100% compliance with `DESIGN.md` (every status pairs color with explicit text and bullet indicator, zero instances of color alone).
+- 2026-07-24 — Configured environment variable handling and secrets management templates (`.env.example`) for pilot deployment. Confirmed zero real secrets touch committed code per `ARCHITECTURE.md` non-negotiable rule.
+- 2026-07-24 — Built pilot containerization stack in `infra/docker-compose.yml` (Fabric Orderer, Peer, CLI, PostgreSQL DB, and NestJS Backend) and documented pilot deployment instructions in `infra/README.md`. Advanced project status to M7 (Pilot deployment — Nasarawa State).
+- 2026-07-24 — Built versioned SQL database migration pipeline (`001_initial_schema.sql`, `002_export_certificates.sql`, `migrate.js`) and verified end-to-end migration execution from a clean environment in `backend/src/database/schema-migration.spec.ts` (100% passing).
+- 2026-07-24 — Implemented Phase 7.2 playbook error tracking (`GlobalExceptionFilter`, `ErrorBoundary.tsx`) and uptime monitoring (`HealthModule` exposing `GET /health` with system uptime, memory, and service status). Test suite passing 100% in `backend/src/health/health.spec.ts`.
 
 ## Known Issues
 

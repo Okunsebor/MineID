@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { RulesModule } from './rules/rules.module';
 import { EventsModule } from './events/events.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { EventsModule } from './events/events.module';
     CertificatesModule,
     RulesModule,
     EventsModule,
+    HealthModule,
   ],
 })
 export class AppModule {}

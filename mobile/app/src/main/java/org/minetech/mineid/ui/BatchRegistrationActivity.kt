@@ -9,6 +9,8 @@ import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -17,6 +19,7 @@ import org.minetech.mineid.data.local.MineIdDatabase
 import org.minetech.mineid.databinding.ActivityBatchRegistrationBinding
 import org.minetech.mineid.queue.BatchInputData
 import org.minetech.mineid.queue.BatchQueueManager
+import org.minetech.mineid.sync.BatchSyncWorker
 import org.minetech.mineid.validation.BatchRegistrationValidator
 import org.minetech.mineid.validation.ValidationResult
 
@@ -160,6 +163,17 @@ class BatchRegistrationActivity : AppCompatActivity() {
         binding.btnSubmitQueue.setOnClickListener {
             submitFormToOfflineQueue()
         }
+
+        // Explicit Sync Retry Button per ARCHITECTURE.md rule: Never fail silently
+        binding.btnRetrySync.setOnClickListener {
+            triggerManualSync()
+        }
+    }
+
+    private fun triggerManualSync() {
+        Toast.makeText(this, "Initiating background queue sync to backend...", Toast.LENGTH_SHORT).show()
+        val syncWorkRequest = OneTimeWorkRequestBuilder<BatchSyncWorker>().build()
+        WorkManager.getInstance(applicationContext).enqueue(syncWorkRequest)
     }
 
     /**
@@ -209,17 +223,25 @@ class BatchRegistrationActivity : AppCompatActivity() {
     }
 
     /**
-     * Observes live Room DB queue flow per DESIGN.md:
+     * Observes live Room DB queue flow per DESIGN.md & ARCHITECTURE.md:
      * Persistent banner is visible whenever there are unsynced records in the queue.
-     * Reflects the actual queue count and disappears ONLY once the queue is empty.
+     * Surfaces explicit error messages if syncStatus == "FAILED" so errors NEVER fail silently!
      */
     private fun observeOfflineQueueBanner() {
         lifecycleScope.launch {
             db.queuedBatchDao().getAllBatchesFlow().collect { batchList ->
                 val pendingCount = batchList.size
+                val failedRecord = batchList.find { it.syncStatus == "FAILED" }
+
                 if (pendingCount > 0) {
                     binding.offlineBanner.visibility = View.VISIBLE
-                    binding.tvOfflineQueueBanner.text = "Offline Mode: $pendingCount unsynced batch(es) queued in SQLite"
+                    if (failedRecord != null) {
+                        // Explicit error state surfacing per ARCHITECTURE.md non-negotiable rule
+                        val errText = failedRecord.errorMessage ?: "Network Timeout / Fabric Gateway Error"
+                        binding.tvOfflineQueueBanner.text = "Sync Failed (${pendingCount} queued): $errText"
+                    } else {
+                        binding.tvOfflineQueueBanner.text = "Offline Mode: $pendingCount unsynced batch(es) queued in SQLite"
+                    }
                 } else {
                     // Disappears only once queue is empty
                     binding.offlineBanner.visibility = View.GONE

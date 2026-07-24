@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { StatusBadge } from '../components/StatusBadge';
 import { BatchDetailModal, BatchItem } from '../components/BatchDetailModal';
 
@@ -86,16 +86,26 @@ export default function RegulatorDashboardPage() {
   const [sortField, setSortField] = useState<SortField>('createdAt');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
+  // Network & Stream Status State (ARCHITECTURE.md Rule: Explicit error surfacing)
+  const [streamConnected, setStreamConnected] = useState<boolean>(true);
+  const [streamError, setStreamError] = useState<string | null>(null);
+
   // ONLY store selected record ID in state per global engineering rule
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
 
   // Wire dashboard table view to backend Server-Sent Events (SSE) live feed endpoint (READ-ONLY)
-  useEffect(() => {
+  const connectSSE = useCallback(() => {
     const sseUrl = 'http://localhost:3000/api/v1/events/feed';
     let eventSource: EventSource | null = null;
 
     try {
       eventSource = new EventSource(sseUrl);
+      setStreamError(null);
+
+      eventSource.onopen = () => {
+        setStreamConnected(true);
+        setStreamError(null);
+      };
 
       const handleEvent = (e: MessageEvent) => {
         try {
@@ -144,8 +154,14 @@ export default function RegulatorDashboardPage() {
       eventSource.addEventListener('BATCH_FLAGGED', handleEvent);
       eventSource.addEventListener('BATCH_REJECTED', handleEvent);
       eventSource.addEventListener('CERTIFICATE_ISSUED', handleEvent);
-    } catch (err) {
-      console.warn('[Dashboard SSE] Live stream connection error:', err);
+
+      eventSource.onerror = (err) => {
+        setStreamConnected(false);
+        setStreamError('Live Fabric event stream disconnected. Real-time updates paused.');
+      };
+    } catch (err: any) {
+      setStreamConnected(false);
+      setStreamError(`SSE Stream Error: ${err?.message || 'Connection failed'}`);
     }
 
     return () => {
@@ -154,6 +170,11 @@ export default function RegulatorDashboardPage() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const cleanup = connectSSE();
+    return cleanup;
+  }, [connectSSE]);
 
   // Toggle sort field / order
   const handleSort = (field: SortField) => {
@@ -236,11 +257,41 @@ export default function RegulatorDashboardPage() {
         </div>
 
         {/* Live SSE Feed Status Indicator */}
-        <div className="flex items-center gap-2 bg-[#E8F5E9] px-3 py-1.5 rounded-full border border-[#2E7D32]">
-          <span className="w-2 h-2 rounded-full bg-[#2E7D32] animate-pulse" />
-          <span className="text-xs font-mono font-semibold text-[#2E7D32]">Live Fabric Stream (SSE Connected)</span>
+        <div className="flex items-center gap-2">
+          {streamConnected ? (
+            <div className="flex items-center gap-2 bg-[#E8F5E9] px-3 py-1.5 rounded-full border border-[#2E7D32]">
+              <span className="w-2 h-2 rounded-full bg-[#2E7D32] animate-pulse" />
+              <span className="text-xs font-mono font-semibold text-[#2E7D32]">Live Fabric Stream (Connected)</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 bg-[#FFEBEE] px-3 py-1.5 rounded-full border border-[#B3261E]">
+              <span className="w-2 h-2 rounded-full bg-[#B3261E]" />
+              <span className="text-xs font-mono font-semibold text-[#B3261E]">Stream Offline</span>
+              <button
+                onClick={connectSSE}
+                className="px-2 py-0.5 bg-[#B3261E] text-white text-[10px] font-bold rounded hover:bg-red-800 transition ml-1"
+              >
+                Reconnect
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Explicit Network Connection Error Banner (ARCHITECTURE.md Non-Negotiable: Never fail silently) */}
+      {streamError && (
+        <div className="bg-[#FFF8E1] border-l-4 border-[#C77C00] p-3.5 rounded shadow-sm flex items-center justify-between gap-3 text-xs text-[#C77C00]">
+          <div>
+            <strong className="font-semibold">Network Disconnection Warning:</strong> {streamError}
+          </div>
+          <button
+            onClick={connectSSE}
+            className="px-3 py-1 bg-[#C77C00] text-white font-semibold rounded hover:bg-amber-700 transition"
+          >
+            Retry Connection
+          </button>
+        </div>
+      )}
 
       {/* Overview Analytics Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -357,8 +408,13 @@ export default function RegulatorDashboardPage() {
                   <td className="py-2 px-3 font-mono text-[11px] text-[#6B6B6B]">
                     {batch.gpsLat.toFixed(4)}° N, {batch.gpsLng.toFixed(4)}° E
                   </td>
-                  <td className="py-2 px-3 font-mono text-[10px] text-[#2D6A4F] truncate max-w-[160px]">
-                    {batch.fabricTxId || 'Pending'}
+                  <td className="py-2 px-3 font-mono text-[10px] truncate max-w-[160px]">
+                    {batch.fabricTxId ? (
+                      <span className="text-[#2D6A4F]">{batch.fabricTxId}</span>
+                    ) : (
+                      /* Surfacing Fabric write failure state explicitly per ARCHITECTURE.md */
+                      <span className="text-[#B3261E] font-semibold">Fabric Write Failed</span>
+                    )}
                   </td>
                   <td className="py-2 px-3 text-[#6B6B6B]">
                     {new Date(batch.createdAt).toLocaleDateString()} {new Date(batch.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

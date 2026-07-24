@@ -1,0 +1,74 @@
+version: '3.8'
+
+networks:
+  mineid-net:
+    name: mineid-net
+    driver: bridge
+
+services:
+  # Hyperledger Fabric Orderer Node (Single-Org Dev Mode)
+  orderer.mineid.ng:
+    image: hyperledger/fabric-orderer:2.5
+    container_name: orderer.mineid.ng
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+      - ORDERER_GENERAL_LISTENPORT=7050
+      - ORDERER_GENERAL_GENESISMETHOD=file
+      - ORDERER_GENERAL_GENESISFILE=/var/hyperledger/orderer/orderer.genesis.block
+      - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+      - ORDERER_GENERAL_LOCALMSPDIR=/var/hyperledger/orderer/msp
+      - ORDERER_GENERAL_TLS_ENABLED=false
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric
+    command: orderer
+    ports:
+      - "7050:7050"
+    networks:
+      - mineid-net
+
+  # Hyperledger Fabric Peer Node (Single-Org Dev Mode)
+  peer0.org1.mineid.ng:
+    image: hyperledger/fabric-peer:2.5
+    container_name: peer0.org1.mineid.ng
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_ID=peer0.org1.mineid.ng
+      - CORE_PEER_ADDRESS=peer0.org1.mineid.ng:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_CHAINCODEADDRESS=0.0.0.0:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_CHAINCODEDEV=true
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer0.org1.mineid.ng:7051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.org1.mineid.ng:7051
+      - CORE_PEER_LOCALMSPID=Org1MSP
+      - CORE_PEER_TLS_ENABLED=false
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric/peer
+    command: peer node start --peer-chaincodedev=true
+    ports:
+      - "7051:7051"
+      - "7052:7052"
+    depends_on:
+      - orderer.mineid.ng
+    networks:
+      - mineid-net
+
+  # Fabric CLI Container for Channel Administration
+  fabric-cli:
+    image: hyperledger/fabric-tools:2.5
+    container_name: fabric-cli
+    tty: true
+    stdin_open: true
+    environment:
+      - GOPATH=/opt/gopath
+      - CORE_VM_ENDPOINT=unix:///host/var/run/docker.sock
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_ID=fabric-cli
+      - CORE_PEER_ADDRESS=peer0.org1.mineid.ng:7051
+      - CORE_PEER_LOCALMSPID=Org1MSP
+      - CORE_PEER_TLS_ENABLED=false
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric/peer
+    command: /bin/bash
+    depends_on:
+      - peer0.org1.mineid.ng
+    networks:
+      - mineid-net

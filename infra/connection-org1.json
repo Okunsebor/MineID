@@ -1,0 +1,51 @@
+{
+  "name": "mineid-network-org1",
+  "version": "1.0.0",
+  "client": {
+    "organization": "Org1",
+    "connection": {
+      "timeout": {
+        "peer": {
+          "endorser": "300"
+        }
+      }
+    }
+  },
+  "organizations": {
+    "Org1": {
+      "mspid": "Org1MSP",
+      "peers": [
+        "peer0.org1.mineid.ng"
+      ]
+    }
+  },
+  "peers": {
+    "peer0.org1.mineid.ng": {
+      "url": "grpc://localhost:7051",
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.org1.mineid.ng",
+        "hostnameOverride": "peer0.org1.mineid.ng"
+      }
+    }
+  },
+  "channels": {
+    "mineid-channel": {
+      "orderers": [
+        "orderer.mineid.ng"
+      ],
+      "peers": {
+        "peer0.org1.mineid.ng": {
+          "endorsingPeer": true,
+          "chaincodeQuery": true,
+          "ledgerQuery": true,
+          "eventSource": true
+        }
+      }
+    }
+  },
+  "orderers": {
+    "orderer.mineid.ng": {
+      "url": "grpc://localhost:7050"
+    }
+  }
+}

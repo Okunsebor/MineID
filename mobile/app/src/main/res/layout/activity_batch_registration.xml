@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/surface_bg">
+
+    <!-- Header Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/mine_green_900"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="MineID Field Registration"
+            android:textColor="@color/white"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Persistent Offline Queue Banner (DESIGN.md Requirement) -->
+    <LinearLayout
+        android:id="@+id/offlineBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/ochre_500"
+        android:padding="12dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tvOfflineQueueBanner"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Offline Mode: 0 unsynced batches queued"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Registration Form ScrollView -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="32dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Artisanal Batch Field Intake"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/ink"
+                android:layout_marginBottom="16dp" />
+
+            <!-- 1. License ID Reference Field -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Artisanal Mining License ID *"
+                android:textSize="14sp"
+                android:textColor="@color/ink_muted" />
+
+            <EditText
+                android:id="@+id/etLicenseNumber"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:hint="e.g. AML-NAS-2026-88"
+                android:inputType="textCapCharacters"
+                android:background="@color/white"
+                android:padding="12dp"
+                android:minHeight="48dp" />
+
+            <TextView
+                android:id="@+id/tvLicenseError"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/status_rejected"
+                android:textSize="12sp"
+                android:visibility="gone"
+                android:layout_marginBottom="12dp" />
+
+            <!-- 2. Mineral Commodity Type Field -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mineral Commodity Type *"
+                android:textSize="14sp"
+                android:textColor="@color/ink_muted"
+                android:layout_marginTop="8dp" />
+
+            <Spinner
+                android:id="@+id/spMineralType"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:minHeight="48dp"
+                android:background="@color/white"
+                android:padding="12dp" />
+
+            <TextView
+                android:id="@+id/tvMineralTypeError"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/status_rejected"
+                android:textSize="12sp"
+                android:visibility="gone"
+                android:layout_marginBottom="12dp" />
+
+            <!-- 3. Estimated Weight in Kg Field -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Estimated Weight (kg) *"
+                android:textSize="14sp"
+                android:textColor="@color/ink_muted"
+                android:layout_marginTop="8dp" />
+
+            <EditText
+                android:id="@+id/etEstimatedWeight"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:hint="e.g. 450.5"
+                android:inputType="numberDecimal"
+                android:background="@color/white"
+                android:padding="12dp"
+                android:minHeight="48dp" />
+
+            <TextView
+                android:id="@+id/tvWeightError"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/status_rejected"
+                android:textSize="12sp"
+                android:visibility="gone"
+                android:layout_marginBottom="12dp" />
+
+            <!-- 4. Auto-Captured GPS Coordinates -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Auto-Captured GPS Location *"
+                android:textSize="14sp"
+                android:textColor="@color/ink_muted"
+                android:layout_marginTop="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@color/white"
+                android:padding="12dp"
+                android:minHeight="48dp">
+
+                <TextView
+                    android:id="@+id/tvGpsCoordinates"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="GPS: 8.4904° N, 8.5201° E (Auto-Acquired)"
+                    android:fontFamily="monospace"
+                    android:textSize="13sp"
+                    android:textColor="@color/mine_green_900" />
+
+                <Button
+                    android:id="@+id/btnRefreshGps"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Re-GPS"
+                    android:minHeight="48dp"
+                    android:backgroundTint="@color/mine_green_700"
+                    android:textColor="@color/white" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvGpsError"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/status_rejected"
+                android:textSize="12sp"
+                android:visibility="gone"
+                android:layout_marginBottom="12dp" />
+
+            <!-- 5. Site Extraction Photo Reference -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Site Extraction Photo Reference *"
+                android:textSize="14sp"
+                android:textColor="@color/ink_muted"
+                android:layout_marginTop="12dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@color/white"
+                android:padding="12dp"
+                android:minHeight="48dp">
+
+                <TextView
+                    android:id="@+id/tvPhotoPath"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Photo: img_site_tantalite_001.jpg"
+                    android:textSize="13sp"
+                    android:textColor="@color/ink" />
+
+                <Button
+                    android:id="@+id/btnCapturePhoto"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Capture"
+                    android:minHeight="48dp"
+                    android:backgroundTint="@color/mine_green_700"
+                    android:textColor="@color/white" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvPhotoError"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/status_rejected"
+                android:textSize="12sp"
+                android:visibility="gone"
+                android:layout_marginBottom="16dp" />
+
+            <!-- Submit Button (DESIGN.md requirement: min 48dp touch target) -->
+            <Button
+                android:id="@+id/btnSubmitQueue"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:text="Save Batch to Offline Queue"
+                android:minHeight="56dp"
+                android:backgroundTint="@color/mine_green_900"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginTop="16dp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>

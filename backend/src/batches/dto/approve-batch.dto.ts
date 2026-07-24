@@ -6,8 +6,8 @@ export class ActionBatchDto {
   buyingCentreId: string;
 
   @IsString()
-  @IsNotEmpty()
-  officerId: string;
+  @IsOptional()
+  officerId?: string;
 
   @IsNumber()
   @IsOptional()
